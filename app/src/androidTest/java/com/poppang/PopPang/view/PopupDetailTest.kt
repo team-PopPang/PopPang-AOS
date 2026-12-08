@@ -12,6 +12,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.assertIsNotDisplayed
+import android.view.KeyEvent
+import androidx.test.platform.app.InstrumentationRegistry
 import com.poppang.PopPang.model.PopupEvent
 import com.poppang.PopPang.network.PopuprelatedApi
 import com.poppang.PopPang.network.SelectPopupApi
@@ -85,6 +88,8 @@ class PopupDetailTest {
                 )
             }
         }
+        val back = compose.onNodeWithContentDescription("뒤로가기")
+        back.assertIsDisplayed()
         compose.onNodeWithText("지도 앱으로 길찾기").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("소품을 좋아하는 분").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("X에서 보기").performScrollTo().assertIsDisplayed()
@@ -92,6 +97,7 @@ class PopupDetailTest {
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .performTouchInput { swipeUp() }
         val first = compose.onNodeWithText(near.name)
+        back.assertIsNotDisplayed()
         assertTrue(first.getUnclippedBoundsInRoot().left < compose.onNodeWithText(far.name).getUnclippedBoundsInRoot().left)
         first.assertIsDisplayed().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("새로 조회한 상세 소개").fetchSemanticsNodes().isNotEmpty() }
@@ -99,7 +105,13 @@ class PopupDetailTest {
         compose.onNodeWithText("이런 분께 추천해요").assertDoesNotExist()
         compose.onNodeWithText("SNS · 홈페이지").assertDoesNotExist()
         compose.onNodeWithText("이 근처 다른 팝업").assertDoesNotExist()
-        compose.onNodeWithContentDescription("뒤로가기").performClick()
+        back.performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("이 근처 다른 팝업").performScrollTo().assertIsDisplayed()
+        back.assertIsNotDisplayed()
+        first.performScrollTo().performClick()
+        compose.onNodeWithText("새로 조회한 상세 소개").performScrollTo().assertIsDisplayed()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithText("이 근처 다른 팝업").assertIsDisplayed()
+        back.performScrollTo().assertIsDisplayed()
     }
 }
