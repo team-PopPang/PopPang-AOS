@@ -252,9 +252,6 @@ fun MapScreen(
                 onClose = { detailId = null; setShowDetail(false) },
                 loginResponse = loginResponse,
                 favoriteViewModel = favoriteViewModel,
-                showDetail = showDetail,
-                setShowDetail = setShowDetail,
-                selectPopupViewModel = selectPopupViewModel,
             )
         }
     }

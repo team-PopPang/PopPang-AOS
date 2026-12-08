@@ -428,9 +428,6 @@ fun CalendarScreen(
                 loginResponse = loginResponse,
                 favoriteViewModel = favoriteViewModel,
                 viewCountViewModel = viewCountViewModel,
-                showDetail = showDetail,
-                setShowDetail = setShowDetail,
-                selectPopupViewModel = selectPopupViewModel
             )
         }
     }

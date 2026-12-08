@@ -5,14 +5,12 @@ import android.content.Intent
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,11 +36,8 @@ fun ContentDetail(
     onClose: () -> Unit,
     loginResponse: LoginResponse?,
     favoriteViewModel: FavoriteViewModel,
-    showDetail: Boolean = false,
-    setShowDetail: (Boolean) -> Unit,
     viewCountViewModel: ViewCountViewModel = viewModel(),
     popupRelatedViewModel: PopupRelatedViewModel = viewModel(),
-    selectPopupViewModel: SelectPopupViewModel,
     adminPopupViewModel: AdminPopupViewModel = viewModel(),
     onPopupDeactivated: (String) -> Unit = {}
 ) {
@@ -61,53 +56,55 @@ fun ContentDetail(
     val isLikedFromServer = if (favoriteViewModel.hasFavoriteList) popup.popupUuid in favoritePopupUuids else popup.isFavorited
     val viewCount = viewCounts[popup.popupUuid] ?: popup.viewCount
     val context = LocalContext.current
-    var visible by remember { mutableStateOf(false) }
-    var shouldClose by remember { mutableStateOf(false) }
     var selectedPopup by remember(userUuid, popup.popupUuid) { mutableStateOf<PopupEvent?>(null) }
     val child = selectedPopup
     var collection by remember(userUuid, popup.popupUuid) { mutableStateOf<DetailCollection?>(null) }
     val openedCollection = collection
+    val screenStates = key(userUuid, popup.popupUuid) { rememberSaveableStateHolder() }
     var showDeactivateDialog by remember { mutableStateOf(false) }
     val isAdmin = loginResponse?.role.equals("ADMIN", ignoreCase = true)
 
-    LaunchedEffect(Unit) {
-        visible = true
-    }
-    LaunchedEffect(visible, shouldClose) {
-        if (!visible && shouldClose) {
-            onClose()
+    val goBack: () -> Unit = {
+        if (openedCollection == null) onClose()
+        else {
+            screenStates.removeState(openedCollection.name)
+            collection = null
         }
     }
     LaunchedEffect(popup.popupUuid) {
         viewCountViewModel.incrementViewCount(popup.popupUuid)
     }
-    BackHandler {
-        visible = false
-        shouldClose = true
-    }
+    BackHandler(enabled = child == null, onBack = goBack)
     LaunchedEffect(popup) {
         favoriteViewModel.updateCountsFromList(listOf(popup))
         viewCountViewModel.updateCountsFromList(listOf(popup))
     }
-    if (openedCollection != null) {
-        var listDetailOpen by remember(openedCollection) { mutableStateOf(false) }
-        ContentScreen(
-            onClose = { collection = null },
-            popupList = if (openedCollection == DetailCollection.NEARBY) nearbyPopups else popuprelatedList,
-            showDetail = listDetailOpen,
-            setShowDetail = { listDetailOpen = it },
-            loginResponse = loginResponse,
-            favoriteViewModel = favoriteViewModel,
-            selectPopupViewModel = selectPopupViewModel,
-            text = openedCollection.title
-        )
-    }
-    else if (child == null) {
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
+    if (child != null) {
+        key(userUuid, child.popupUuid) {
+            LinkedPopupDetail(child, popupRelatedViewModel) { detail ->
+                ContentDetail(
+                    popup = detail,
+                    onClose = { selectedPopup = null },
+                    loginResponse = loginResponse,
+                    favoriteViewModel = favoriteViewModel,
+                    viewCountViewModel = viewCountViewModel,
+                    popupRelatedViewModel = popupRelatedViewModel,
+                    adminPopupViewModel = adminPopupViewModel,
+                    onPopupDeactivated = onPopupDeactivated,
+                )
+            }
+        }
+    } else if (openedCollection != null) {
+        screenStates.SaveableStateProvider(openedCollection.name) {
+            PopupCollectionList(
+                title = openedCollection.title,
+                popups = if (openedCollection == DetailCollection.NEARBY) nearbyPopups else popuprelatedList,
+                onSelect = { selectedPopup = it },
+                onBack = goBack,
+            )
+        }
+    } else {
+        screenStates.SaveableStateProvider("detail") {
             PopupDetailLayout(
                 popup = popup,
                 scroll = detailScroll,
@@ -116,7 +113,7 @@ fun ContentDetail(
                 liked = isLikedFromServer,
                 related = popuprelatedList,
                 nearby = nearbyPopups,
-                onBack = { visible = false; shouldClose = true },
+                onBack = goBack,
                 onShare = { sharePopup(context, popup) },
                 onFavorite = {
                     if (isLikedFromServer) favoriteViewModel.deleteFavorite(userUuid, popup.popupUuid)
@@ -128,24 +125,6 @@ fun ContentDetail(
                     { showDeactivateDialog = true }
                 } else null,
             )
-        }
-    } else {
-        key(userUuid, child.popupUuid) {
-            LinkedPopupDetail(child, popupRelatedViewModel) { detail ->
-                ContentDetail(
-                    popup = detail,
-                    onClose = { selectedPopup = null },
-                    loginResponse = loginResponse,
-                    favoriteViewModel = favoriteViewModel,
-                    viewCountViewModel = viewCountViewModel,
-                    popupRelatedViewModel = popupRelatedViewModel,
-                    showDetail = showDetail,
-                    setShowDetail = setShowDetail,
-                    selectPopupViewModel = selectPopupViewModel,
-                    adminPopupViewModel = adminPopupViewModel,
-                    onPopupDeactivated = onPopupDeactivated,
-                )
-            }
         }
     }
 
@@ -194,8 +173,7 @@ fun ContentDetail(
                                         Toast.LENGTH_SHORT
                                     ).show()
                                     onPopupDeactivated(popup.popupUuid)
-                                    visible = false
-                                    shouldClose = true
+                                    onClose()
                                 },
                                 onError = { message ->
                                     showDeactivateDialog = false

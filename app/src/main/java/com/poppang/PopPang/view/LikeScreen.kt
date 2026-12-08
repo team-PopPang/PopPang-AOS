@@ -185,9 +185,6 @@ fun LikeScreen(
                 },
                 loginResponse = loginResponse,
                 favoriteViewModel = favoriteViewModel,
-                showDetail = showDetail,
-                setShowDetail = setShowDetail,
-                selectPopupViewModel = selectPopupViewModel
             )
         }
     }
