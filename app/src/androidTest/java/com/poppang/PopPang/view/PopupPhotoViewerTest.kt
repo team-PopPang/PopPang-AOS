@@ -42,7 +42,7 @@ class PopupPhotoViewerTest {
             bitmap.recycle()
 
             val images = List(3) { poster.toURI().toString() }
-            compose.setContent { PopupDetailHero("포스터", images, 0, null) }
+            compose.setContent { PopupDetailHero("포스터", images, 0, onBack = {}, onDeactivate = null) }
             compose.onNodeWithContentDescription("포스터 사진 1").performTouchInput { swipeLeft() }
             compose.onNodeWithContentDescription("포스터 사진 2").performClick()
             val second = compose.onNodeWithContentDescription("포스터 전체 사진 2")
@@ -81,7 +81,7 @@ class PopupPhotoViewerTest {
 
     @Test
     fun missingImageCanBeDismissedFromSinglePhotoViewer() {
-        compose.setContent { PopupDetailHero("포스터", listOf("file:///missing-poster.png"), 0, null) }
+        compose.setContent { PopupDetailHero("포스터", listOf("file:///missing-poster.png"), 0, onBack = {}, onDeactivate = null) }
         compose.onNodeWithContentDescription("포스터 사진 1").performClick()
         compose.onNodeWithText("사진을 불러오지 못했어요.").assertIsDisplayed()
         compose.onNodeWithContentDescription("사진 닫기").performClick()

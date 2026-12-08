@@ -68,63 +68,56 @@ internal fun PopupDetailLayout(
             // This screen overlays its caller. Empty areas must also intercept hits to the screen underneath.
             awaitPointerEventScope { while (true) awaitPointerEvent() }
         }) {
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-                key(popup.popupUuid) {
-                    PopupDetailHero(popup.name, popup.fullImageUrlList, views, onDeactivate)
-                }
-                Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (popup.recommendList.isNotEmpty()) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            popup.recommendList.forEach { category ->
-                                Text(category, Modifier.background(Color(0xFFFDEFE6), RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                                    color = Color(0xFFD9530B), style = detailText(13, FontWeight.Bold))
-                            }
-                        }
-                    }
-                    Text(popup.name, style = detailText(26, FontWeight.Bold, 36))
-                }
-                PopupVisitInfo(popup)
-                val audience = popup.recommendedAudience?.trim().orEmpty()
-                if (popup.captionSummary.isNotBlank() || audience.isNotEmpty()) {
-                    DetailDivider()
-                    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 32.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text("팝업 소개", style = detailText(20, FontWeight.Bold))
-                        if (popup.captionSummary.isNotBlank()) {
-                            Text(popup.captionSummary, color = Color(0xFF333333), style = detailText(15, line = 26))
-                        }
-                        if (audience.isNotEmpty()) {
-                            Column(Modifier.fillMaxWidth().border(1.dp, Color(0xFFE6E6E6), RoundedCornerShape(14.dp))
-                                .padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("이런 분께 추천해요", color = Color(0xFF8A8A8A), style = detailText(13, FontWeight.Bold))
-                                Text(audience, color = Color(0xFF555555), style = detailText(14, line = 22))
-                            }
-                        }
-                    }
-                }
-                popupSourceLink(popup.instaPostUrl, popup.instaPostId)?.let { source ->
-                    DetailDivider()
-                    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 40.dp, top = 16.dp, bottom = 25.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("SNS · 홈페이지", style = detailText(20, FontWeight.Bold))
-                        PopupSourceButton(source)
-                    }
-                }
-                if (related.isNotEmpty() || nearby.isNotEmpty()) DetailDivider()
-                relatedPopupListSection(related, onSelect, onShowAll = { onCollection(DetailCollection.RELATED) })
-                relatedPopupListSection(nearby, onSelect, title = DetailCollection.NEARBY.title,
-                    onShowAll = { onCollection(DetailCollection.NEARBY) })
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)) {
+            key(popup.popupUuid) {
+                PopupDetailHero(popup.name, popup.fullImageUrlList, views, onBack, onDeactivate)
             }
-            Box(Modifier.padding(start = 16.dp, top = 24.dp).size(44.dp).shadow(3.dp, CircleShape)
-                .background(Color.White, CircleShape).clip(CircleShape).clickable(role = Role.Button, onClick = onBack),
-                contentAlignment = Alignment.Center) {
-                Image(painterResource(R.drawable.detail_v2_back), "뒤로가기", Modifier.size(24.dp))
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (popup.recommendList.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        popup.recommendList.forEach { category ->
+                            Text(category, Modifier.background(Color(0xFFFDEFE6), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                                color = Color(0xFFD9530B), style = detailText(13, FontWeight.Bold))
+                        }
+                    }
+                }
+                Text(popup.name, style = detailText(26, FontWeight.Bold, 36))
             }
+            PopupVisitInfo(popup)
+            val audience = popup.recommendedAudience?.trim().orEmpty()
+            if (popup.captionSummary.isNotBlank() || audience.isNotEmpty()) {
+                DetailDivider()
+                Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text("팝업 소개", style = detailText(20, FontWeight.Bold))
+                    if (popup.captionSummary.isNotBlank()) {
+                        Text(popup.captionSummary, color = Color(0xFF333333), style = detailText(15, line = 26))
+                    }
+                    if (audience.isNotEmpty()) {
+                        Column(Modifier.fillMaxWidth().border(1.dp, Color(0xFFE6E6E6), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("이런 분께 추천해요", color = Color(0xFF8A8A8A), style = detailText(13, FontWeight.Bold))
+                            Text(audience, color = Color(0xFF555555), style = detailText(14, line = 22))
+                        }
+                    }
+                }
+            }
+            popupSourceLink(popup.instaPostUrl, popup.instaPostId)?.let { source ->
+                DetailDivider()
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 40.dp, top = 16.dp, bottom = 25.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("SNS · 홈페이지", style = detailText(20, FontWeight.Bold))
+                    PopupSourceButton(source)
+                }
+            }
+            if (related.isNotEmpty() || nearby.isNotEmpty()) DetailDivider()
+            relatedPopupListSection(related, onSelect, onShowAll = { onCollection(DetailCollection.RELATED) })
+            relatedPopupListSection(nearby, onSelect, title = DetailCollection.NEARBY.title,
+                onShowAll = { onCollection(DetailCollection.NEARBY) })
         }
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFEEEEEE)))
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 2.dp),
@@ -148,7 +141,9 @@ internal fun PopupDetailLayout(
 private fun DetailDivider() = Spacer(Modifier.fillMaxWidth().height(8.dp).background(sectionDivider))
 
 @Composable
-internal fun PopupDetailHero(name: String, images: List<String>, views: Long, onDeactivate: (() -> Unit)?) {
+internal fun PopupDetailHero(
+    name: String, images: List<String>, views: Long, onBack: () -> Unit, onDeactivate: (() -> Unit)?,
+) {
     val pager = rememberPagerState { images.size }
     Box(Modifier.fillMaxWidth().height(340.dp).background(posterBackground)) {
         Image(painterResource(R.drawable.detail_v2_image), null, Modifier.size(40.dp).align(Alignment.Center))
@@ -170,6 +165,14 @@ internal fun PopupDetailHero(name: String, images: List<String>, views: Long, on
                     openedPhoto = null
                 }
             }
+        }
+        Box(
+            Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 24.dp)
+                .size(44.dp).shadow(3.dp, CircleShape).background(Color.White, CircleShape)
+                .clip(CircleShape).clickable(role = Role.Button, onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(painterResource(R.drawable.detail_v2_back), "뒤로가기", Modifier.size(24.dp))
         }
         val pill = Modifier.background(Color(0xD93A3A3A), CircleShape).padding(horizontal = 12.dp, vertical = 7.dp)
         Row(Modifier.align(Alignment.BottomStart).padding(16.dp).then(pill),
