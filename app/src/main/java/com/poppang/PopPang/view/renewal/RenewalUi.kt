@@ -71,6 +71,7 @@ internal val RenewalNotoMedium =
 @OptIn(ExperimentalTextApi::class)
 internal val RenewalNoto =
     FontFamily(
+        Font(R.font.noto_sans_kr_variable, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
         Font(R.font.noto_sans_kr_variable, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
         Font(R.font.noto_sans_kr_variable, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
     )

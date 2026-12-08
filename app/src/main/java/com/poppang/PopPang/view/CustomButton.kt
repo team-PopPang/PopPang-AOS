@@ -19,16 +19,13 @@ import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.poppang.PopPang.R
-import com.poppang.PopPang.ui.theme.Medium10
 import com.poppang.PopPang.ui.theme.Medium12
 import com.poppang.PopPang.ui.theme.Medium15
 import com.poppang.PopPang.ui.theme.Regular9
 import com.poppang.PopPang.ui.theme.mainBlack
 import com.poppang.PopPang.ui.theme.mainGray5
-import com.poppang.PopPang.ui.theme.mainGray9
 import com.poppang.PopPang.ui.theme.mainOrange
 
 @Composable
@@ -138,74 +135,4 @@ fun CustomButton5(onClick: () -> Unit, text: String, modifier: Modifier) {
             )
         }
     }
-}
-
-@Composable
-fun InstagramButton(onClick: () -> Unit, modifier: Modifier) {
-    Box(
-        modifier = modifier
-            .background(mainGray5, shape = RoundedCornerShape(17.dp))
-            .clickable { onClick() }
-    ) {
-        Row(
-            modifier = Modifier
-                .align(Center)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.instagram_icon),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(16.dp),
-                tint = mainGray9
-            )
-            Text(
-                text = "인스타그램",
-                style = Medium10,
-                color = mainGray9,
-                modifier = Modifier
-                    .padding(start = 6.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun HomepageButton(onClick: () -> Unit, modifier: Modifier) {
-    Box(
-        modifier = modifier
-            .background(mainGray5, shape = RoundedCornerShape(17.dp))
-            .clickable { onClick() }
-    ) {
-        Row(
-            modifier = Modifier
-                .align(Center)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.home_icon_gray),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(16.dp),
-                tint = mainGray9
-            )
-            Text(
-                text = "홈페이지",
-                style = Medium10,
-                color = mainGray9,
-                modifier = Modifier
-                    .padding(start = 6.dp)
-            )
-        }
-    }
-}
-
-@Composable
-@Preview
-fun InstagramButtonPreview() {
-    InstagramButton(onClick = {}, modifier = Modifier)
 }

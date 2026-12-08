@@ -15,6 +15,24 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 class V2ApiContractTest {
     @Test
+    fun nearbyPopupsUseTheAccessTokenAndKeepServerDistanceOrder() = runBlocking {
+        LocalApiServer().use { server ->
+            server.respond = { ApiReply(body = """[{"popupUuid":"near","name":"Z"},{"popupUuid":"far","name":"A","recommendedAudience":"전시를 좋아하는 분"}]""") }
+            val session = SessionManager(MemorySessionStorage(storedSession()), refreshTokens = { error("unused") })
+            val client = OkHttpClient.Builder().addInterceptor(SessionInterceptor({ session })).build()
+            val result = retrofit(server, client).create(PopuprelatedApi::class.java).getNearbyPopups("current")
+
+            val request = server.takeRequest()
+            assertEquals("GET", request.method)
+            assertEquals(server.mobilePath(BuildConfig.V2_NEARBY_POPUPS_PATH.replace("{popupUuid}", "current")), request.path)
+            assertEquals("Bearer old-access", request.authorization)
+            assertEquals(listOf("near", "far"), result.map { it.popupUuid })
+            assertNull(result.first().recommendedAudience)
+            assertEquals("전시를 좋아하는 분", result.last().recommendedAudience)
+        }
+    }
+
+    @Test
     fun refreshRequestUsesConfiguredMobileEndpoint() {
         val request = RetrofitInstance.authApi.refresh(RefreshRequest("test-token")).request()
         val expectedUrl = BuildConfig.V2_BASE_URL.toHttpUrl()

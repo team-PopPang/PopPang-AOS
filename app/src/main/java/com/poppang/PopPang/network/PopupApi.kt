@@ -16,6 +16,9 @@ interface PopupComingApi {
 interface PopuprelatedApi {
     @GET(BuildConfig.V2_RELATED_POPUPS_PATH)
     suspend fun getPopupRelatedEvent(@Path("popupUuid") popupUuid: String): List<PopupEvent>
+
+    @GET(BuildConfig.V2_NEARBY_POPUPS_PATH)
+    suspend fun getNearbyPopups(@Path("popupUuid") popupUuid: String): List<PopupEvent>
 }
 interface SelectPopupApi {
     @GET(BuildConfig.V2_POPUP_DETAIL_PATH)

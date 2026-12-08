@@ -25,6 +25,7 @@ data class PopupEvent(
     val viewCount: Long,
     val isFavorited: Boolean,
     val isRead: Boolean = false,
+    val recommendedAudience: String? = null,
 ){
     val openTime: String get() = openingTime.orEmpty()
     val closeTime: String get() = closingTime.orEmpty()
