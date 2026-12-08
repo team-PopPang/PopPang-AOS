@@ -380,9 +380,6 @@ fun HomeScreen(
                 },
                 loginResponse = loginResponse,
                 favoriteViewModel = favoriteViewModel,
-                showDetail = showDetail,
-                setShowDetail = setShowDetail,
-                selectPopupViewModel = selectPopupViewModel
             )
         }
     }

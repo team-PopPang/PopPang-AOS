@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign.Companion.Center
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -102,25 +104,16 @@ fun ContentScreen(
         enter = fadeIn(),
         exit = fadeOut()
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(color = Color.White)
-        ) {
-            Column {
-                ContentTopBar(onClose = { onClose() }, text = text)
-                ContentListItem(
-                    onShowDetail = { popup ->
-                        selectedPopup = popup
-                        selectedPopupUuid = popup.popupUuid
-                        setShowDetail(true)
-                    },
-                    loginResponse = loginResponse,
-                    popupList = popupList
-                )
-            }
-
-        }
+        PopupCollectionList(
+            title = text,
+            popups = popupList,
+            onSelect = { popup ->
+                selectedPopup = popup
+                selectedPopupUuid = popup.popupUuid
+                setShowDetail(true)
+            },
+            onBack = onClose,
+        )
         if (showDetail && detailPopup != null) {
             ContentDetail(
                 popup = detailPopup!!,
@@ -132,10 +125,22 @@ fun ContentScreen(
                 },
                 loginResponse = loginResponse,
                 favoriteViewModel = favoriteViewModel,
-                showDetail = showDetail,
-                setShowDetail = setShowDetail,
-                selectPopupViewModel = selectPopupViewModel
             )
+        }
+    }
+}
+
+@Composable
+internal fun PopupCollectionList(
+    title: String,
+    popups: List<PopupEvent>,
+    onSelect: (PopupEvent) -> Unit,
+    onBack: () -> Unit,
+) {
+    Surface(Modifier.fillMaxSize().semantics { paneTitle = title }, color = Color.White) {
+        Column {
+            ContentTopBar(onClose = onBack, text = title)
+            ContentListItem(onShowDetail = onSelect, popupList = popups)
         }
     }
 }
@@ -173,12 +178,10 @@ fun ContentTopBar(onClose: () -> Unit,text:String) {
 }
 
 @Composable
-fun ContentListItem(
+private fun ContentListItem(
     onShowDetail: (PopupEvent) -> Unit,
-    loginResponse: LoginResponse?,
     popupList: List<PopupEvent>
 ) {
-    val userUuid = loginResponse?.userUuid.orEmpty()
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()

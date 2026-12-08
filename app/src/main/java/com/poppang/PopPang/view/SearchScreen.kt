@@ -249,9 +249,6 @@ fun SearchScreen(onClose: () -> Unit,
                 },
                 loginResponse = loginResponse,
                 favoriteViewModel = favoriteViewModel,
-                showDetail = showDetail,
-                setShowDetail = setShowDetail,
-                selectPopupViewModel = selectPopupViewModel
             )
         }
     }
