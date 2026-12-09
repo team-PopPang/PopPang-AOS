@@ -1,6 +1,7 @@
 package com.poppang.PopPang.navigation
 
 import android.content.Context
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -26,14 +27,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.poppang.PopPang.datastore.AuthTokenStore
 import com.poppang.PopPang.model.LoginResponse
 import com.poppang.PopPang.model.SignupStatus
 import com.poppang.PopPang.network.SessionStatus
 import com.poppang.PopPang.view.LoginScreen
+import com.poppang.PopPang.view.ContentDetail
+import com.poppang.PopPang.view.SharedPopupScreen
 import com.poppang.PopPang.view.MainScreen
 import com.poppang.PopPang.view.OnboardingScreen
 import com.poppang.PopPang.view.SignUpScreen
@@ -44,9 +49,31 @@ import com.poppang.PopPang.viewmodel.CategoryItemViewModel
 import com.poppang.PopPang.viewmodel.DuplicateNickname
 import com.poppang.PopPang.viewmodel.PopupComingViewModel
 import com.poppang.PopPang.viewmodel.PopupViewModel
+import com.poppang.PopPang.viewmodel.PopupRelatedViewModel
 import com.poppang.PopPang.viewmodel.RecommendPopupViewModel
 import com.poppang.PopPang.viewmodel.SessionRestoreState
 import com.poppang.PopPang.viewmodel.UserDataViewModel
+
+internal const val SHARED_POPUP_ROUTE = "shared-popup/{popupUuid}"
+
+@Composable
+internal fun OpenSharedPopupLink(
+    navController: NavHostController,
+    signedIn: Boolean,
+    popupUuid: String?,
+    onHandled: (String) -> Unit,
+) {
+    val currentEntry by navController.currentBackStackEntryAsState()
+    LaunchedEffect(popupUuid, currentEntry, signedIn) {
+        val uuid = popupUuid ?: return@LaunchedEffect
+        val route = currentEntry?.destination?.route
+        if (!signedIn || (route != "main" && route != SHARED_POPUP_ROUTE)) return@LaunchedEffect
+        navController.navigate("shared-popup/${Uri.encode(uuid)}") {
+            popUpTo("main")
+        }
+        onHandled(uuid)
+    }
+}
 
 // Saved UI state contains profile fields only; tokens stay in the encrypted session store.
 private val LoginResponseSaver = Saver<LoginResponse?, List<Any?>>(
@@ -76,6 +103,7 @@ fun Navigation(
     userDataViewModel: UserDataViewModel = viewModel(),
     autoLoginViewModel: AutoLoginViewModel = viewModel(),
     deepLinkPopupUuid: String? = null,
+    onDeepLinkHandled: (String) -> Unit = {},
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -85,6 +113,8 @@ fun Navigation(
     val latestUserData by userDataViewModel.userData.collectAsState()
     val appPreferences = remember { context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE) }
     val fcmToken by com.poppang.PopPang.datastore.FcmTokenStore.token.collectAsState()
+    OpenSharedPopupLink(navController, loginResponse != null && sessionState.status == SessionStatus.SIGNED_IN,
+        deepLinkPopupUuid, onDeepLinkHandled)
 
     LaunchedEffect(latestUserData, sessionState) {
         if (sessionState.status == SessionStatus.SIGNED_IN && latestUserData?.userUuid == session.userUuid()) {
@@ -101,7 +131,7 @@ fun Navigation(
             nicknameViewModel.onNicknameChange("")
             keywordViewModel.keywordList.clear()
             categoryViewModel.selectedCategories.clear()
-            if (navController.currentDestination?.route in listOf("main", "signup")) {
+            if (navController.currentDestination?.route in listOf("main", "signup", SHARED_POPUP_ROUTE)) {
                 navController.navigate("login") { popUpTo(0) { inclusive = true } }
             }
         }
@@ -196,10 +226,30 @@ fun Navigation(
                         navController = navController,
                         userDataViewModel = userDataViewModel,
                         onUpdateLoginResponse = { loginResponse = it },
-                        deepLinkPopupUuid = deepLinkPopupUuid,
                     )
                 } else if (sessionState.status != SessionStatus.SIGNED_OUT) {
                     LaunchedEffect(Unit) { navController.navigate("splash") { popUpTo(0) { inclusive = true } } }
+                }
+            }
+            composable(SHARED_POPUP_ROUTE) { entry ->
+                val user = loginResponse
+                if (user != null && sessionState.status == SessionStatus.SIGNED_IN) {
+                    val mainEntry = remember(entry) { navController.getBackStackEntry("main") }
+                    val related: PopupRelatedViewModel = viewModel(mainEntry)
+                    val close: () -> Unit = {
+                        if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                    }
+                    SharedPopupScreen(
+                        popupUuid = requireNotNull(entry.arguments?.getString("popupUuid")),
+                        loadPopup = related::getDetail,
+                        onClose = close,
+                    ) { popup ->
+                        ContentDetail(
+                            popup = popup, onClose = close, loginResponse = user,
+                            favoriteViewModel = viewModel(mainEntry), viewCountViewModel = viewModel(mainEntry),
+                            popupRelatedViewModel = related, adminPopupViewModel = viewModel(mainEntry),
+                        )
+                    }
                 }
             }
         }

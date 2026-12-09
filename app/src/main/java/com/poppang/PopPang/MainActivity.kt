@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     companion object {
         private const val REQUEST_UPDATE = 100
+        private const val PENDING_POPUP = "pending_shared_popup"
     }
 
     private val nicknameViewModel: DuplicateNickname by viewModels()
@@ -54,7 +55,7 @@ class MainActivity : ComponentActivity() {
     private val recommendPopupViewModel: RecommendPopupViewModel by viewModels()
 
     private val popupViewModel: PopupViewModel by viewModels()
-    private var deepLinkPopupUuid: String? = null
+    private var deepLinkPopupUuid by mutableStateOf<String?>(null)
     private fun isNetworkAvailable(context: Context): Boolean {
         val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val network = connectivityManager.activeNetwork ?: return false
@@ -72,7 +73,11 @@ class MainActivity : ComponentActivity() {
         }
         val appUpdateManager = AppUpdateManagerFactory.create(this)
         val appUpdateInfoTask = appUpdateManager.appUpdateInfo
-        deepLinkPopupUuid = intent?.data?.getQueryParameter("popupUuid")
+        deepLinkPopupUuid = if (savedInstanceState?.containsKey(PENDING_POPUP) == true) {
+            savedInstanceState.getString(PENDING_POPUP)
+        } else {
+            intent.sharedPopupUuid()
+        }
         val listener = object : com.google.android.play.core.install.InstallStateUpdatedListener {
             override fun onStateUpdate(state: com.google.android.play.core.install.InstallState) {
                 if (state.installStatus() == com.google.android.play.core.install.model.InstallStatus.DOWNLOADED) {
@@ -154,7 +159,10 @@ class MainActivity : ComponentActivity() {
                     popupViewModel = popupViewModel,
                     recommendPopupViewModel = recommendPopupViewModel,
                     hideSystemBars = { hide -> hideSystemBars = hide },
-                    deepLinkPopupUuid = deepLinkPopupUuid
+                    deepLinkPopupUuid = deepLinkPopupUuid,
+                    onDeepLinkHandled = { handled ->
+                        if (deepLinkPopupUuid == handled) deepLinkPopupUuid = null
+                    },
                 )
             }
         }
@@ -171,7 +179,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        deepLinkPopupUuid = intent.data?.getQueryParameter("popupUuid")
+        intent.sharedPopupUuid()?.let { deepLinkPopupUuid = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PENDING_POPUP, deepLinkPopupUuid)
     }
 
     override fun onResume() {
@@ -187,4 +200,14 @@ class MainActivity : ComponentActivity() {
                 .show()
         }
     }
+}
+
+internal fun Intent.sharedPopupUuid(): String? {
+    val uri = data ?: return null
+    if (action != Intent.ACTION_VIEW || !uri.isHierarchical) return null
+    val isShareLink = (uri.scheme == "kakao${BuildConfig.KAKAO_KEY}" && uri.host == "kakaolink") ||
+        (uri.scheme == "https" && uri.host == "poppang.co.kr" && uri.path?.trimEnd('/') == "/store/detail")
+    if (!isShareLink) return null
+    return uri.getQueryParameter("popupUuid")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: uri.getQueryParameter("popupId")?.trim()?.takeIf { it.isNotEmpty() }
 }

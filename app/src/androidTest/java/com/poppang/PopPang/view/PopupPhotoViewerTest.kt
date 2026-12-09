@@ -4,9 +4,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.view.KeyEvent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipe
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -50,9 +53,9 @@ class PopupPhotoViewerTest {
                 compose.onAllNodesWithContentDescription("포스터 전체 사진 2").fetchSemanticsNodes().isNotEmpty()
             }
             val pixels = second.captureToImage().toPixelMap()
-            val center = pixels.width / 2
-            assertTrue("Top of the poster is visible", pixels[center, pixels.height / 10].red > .9f)
-            assertTrue("Bottom of the poster is visible", pixels[center, pixels.height * 9 / 10].blue > .9f)
+            val centerX = pixels.width / 2
+            assertTrue("Top of the poster is visible", pixels[centerX, pixels.height / 10].red > .9f)
+            assertTrue("Bottom of the poster is visible", pixels[centerX, pixels.height * 9 / 10].blue > .9f)
 
             // Measure the poster against the whole dialog, including the space occupied by the controls.
             val frame = compose.onNode(isDialog()).captureToImage().toPixelMap()
@@ -65,6 +68,33 @@ class PopupPhotoViewerTest {
             assertEquals("Top and bottom margins", top.toDouble(), (frame.height - 1 - bottom).toDouble(), 1.0)
             assertEquals("Left and right margins", left.toDouble(), (frame.width - 1 - right).toDouble(), 1.0)
 
+            val dialog = compose.onNode(isDialog())
+            dialog.performTouchInput {
+                val distance = width * .06f
+                down(0, center - Offset(distance, 0f))
+                down(1, center + Offset(distance, 0f))
+                for (step in 1..6) {
+                    val spread = Offset(distance * (1 + step / 3f), 0f)
+                    updatePointerTo(0, center - spread)
+                    updatePointerTo(1, center + spread)
+                    move()
+                }
+                up(0)
+                up(1)
+            }
+            fun greenWidth() = dialog.captureToImage().toPixelMap().let { image ->
+                (0 until image.width).count { image[it, image.height / 2].green > .9f }
+            }
+            assertTrue("Pinch enlarges the poster", greenWidth() > (right - left) * 2)
+            repeat(2) {
+                dialog.performTouchInput { swipe(center, Offset(width * .25f, height * .92f)) }
+            }
+            val panned = dialog.captureToImage().toPixelMap()
+            assertTrue("Pan reveals the top of the poster", panned[middleX, panned.height / 4].red > .9f)
+            second.assertIsDisplayed()
+            dialog.performTouchInput { doubleClick(center) }
+            assertEquals("Double-tap restores fitted width", (right - left + 1).toDouble(), greenWidth().toDouble(), 1.0)
+
             second.performTouchInput { swipeLeft() }
             compose.onNodeWithContentDescription("사진 닫기").performClick()
             compose.onNodeWithText("3 / 3").assertIsDisplayed()
@@ -72,6 +102,9 @@ class PopupPhotoViewerTest {
             compose.onNodeWithContentDescription("사진 닫기").assertIsDisplayed()
             compose.waitForIdle()
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithContentDescription("사진 닫기").fetchSemanticsNodes().isEmpty()
+            }
             compose.onNodeWithContentDescription("사진 닫기").assertDoesNotExist()
             compose.onNodeWithText("3 / 3").assertIsDisplayed()
         } finally {

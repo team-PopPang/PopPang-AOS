@@ -49,7 +49,6 @@ fun MainScreen(
     navController: NavController,
     userDataViewModel: UserDataViewModel,
     onUpdateLoginResponse: (LoginResponse) -> Unit,
-    deepLinkPopupUuid: String? = null
 ) {
     var selectedIndex by rememberSaveable { mutableStateOf(0) }
     var showDetail by rememberSaveable { mutableStateOf(false) }
@@ -124,12 +123,10 @@ fun MainScreen(
                     setShowAlarm = { showAlarm = it },
                     popupcomingList = activePopupComingList,
                     recommendpopupList = activeRecommendPopupList,
-                    popupList = activePopupList,
                     loginResponse = loginResponse,
                     favoriteViewModel = favoriteViewModel,
                     regionsViewModel = regionsViewModel,
                     selectPopupViewModel = selectPopupViewModel,
-                    deepLinkPopupUuid = deepLinkPopupUuid,
                 )
                 is BottomNavItem.Calendar -> CalendarScreen(
                     popupList = activePopupList,
