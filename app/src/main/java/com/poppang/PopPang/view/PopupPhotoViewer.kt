@@ -20,10 +20,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -39,7 +41,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
+import coil.request.ImageRequest
+import coil.size.Scale
 import com.poppang.PopPang.R
+
+// Keep fine print readable when zoomed without decoding unbounded poster dimensions.
+private const val MAX_POSTER_EDGE_PX = 4096
 
 @Composable
 internal fun PopupPhotoViewer(name: String, images: List<String>, initialPage: Int, onClose: (Int) -> Unit) {
@@ -75,11 +83,22 @@ internal fun PopupPhotoViewer(name: String, images: List<String>, initialPage: I
                 }
             }
             HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page ->
+                val context = LocalContext.current
+                val url = images[page]
+                val request = remember(context, url) {
+                    ImageRequest.Builder(context).data(url)
+                        .size(MAX_POSTER_EDGE_PX, MAX_POSTER_EDGE_PX).scale(Scale.FIT).build()
+                }
                 SubcomposeAsyncImage(
-                    model = images[page],
+                    model = request,
                     contentDescription = "$name 전체 사진 ${page + 1}",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit,
+                    success = {
+                        ZoomablePoster(painter.intrinsicSize) { imageModifier ->
+                            SubcomposeAsyncImageContent(modifier = imageModifier)
+                        }
+                    },
                     loading = {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(Modifier.size(28.dp), color = Color.White, strokeWidth = 2.dp)
