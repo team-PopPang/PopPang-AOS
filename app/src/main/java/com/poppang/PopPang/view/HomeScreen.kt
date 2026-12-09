@@ -1,7 +1,6 @@
 package com.poppang.PopPang.view
 
 import android.app.Activity
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -106,13 +105,11 @@ fun HomeScreen(
     setShowAlarm: (Boolean) -> Unit,
     popupcomingList: List<PopupEvent>,
     recommendpopupList: List<PopupEvent>,
-    popupList: List<PopupEvent>,
     loginResponse: LoginResponse?,
     favoriteViewModel: FavoriteViewModel,
     regionsViewModel: RegionsViewModel,
     homePopupfilterViewModel: HomePopupfilterViewModel = viewModel(),
     selectPopupViewModel: SelectPopupViewModel,
-    deepLinkPopupUuid: String? = null
 ) {
     val context = LocalContext.current
     val isAdmin = loginResponse?.role.equals("ADMIN", ignoreCase = true)
@@ -161,19 +158,6 @@ fun HomeScreen(
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 300
     }
 
-    LaunchedEffect(popupList) {
-        if (deepLinkPopupUuid.isNullOrBlank()) return@LaunchedEffect
-        if (selectedPopupUuid != null) return@LaunchedEffect  // 이미 열려 있으면 무시
-
-        Log.d("DeepLink", "Searching for popupUuid: $deepLinkPopupUuid")
-        val target = popupList.firstOrNull { it.popupUuid == deepLinkPopupUuid }
-        if (target != null) {
-            selectedPopup = target
-            selectedPopupUuid = target.popupUuid
-            setShowDetail(true)
-            Log.d("DeepLink", "Found and showing popup: ${target.name}")
-        }
-    }
     LaunchedEffect(showDetail, selectedPopupUuid) {
         val popupUuid = selectedPopupUuid
         if (showDetail && popupUuid != null) {
