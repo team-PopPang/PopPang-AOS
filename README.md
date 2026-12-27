@@ -1,5 +1,33 @@
 # Poppang-AOS
 <img width="1024" height="500" alt="그래핀디자인" src="https://github.com/user-attachments/assets/24b8fe0b-798c-45e6-b10b-b9d861bdecfa" />
+# 로컬 설정 (local.properties)
+
+카카오·구글·네이버 지도·AdMob 키와 서버 주소는 AWS Secrets Manager의 `poppang/prod/aos`에 있다. 아래 명령으로 받아 루트 `local.properties`에 넣는다. 값은 화면에 출력하지 않고, `sdk.dir`처럼 AWS에 없는 줄은 그대로 둔다. API 경로(`V2_..._PATH`)는 비밀값이 아니므로 저장소의 `api-endpoints.properties`에 둔다.
+
+```bash
+# macOS (AWS CLI와 jq가 필요하다: brew install awscli jq)
+aws login        # 처음 한 번. 리전은 ap-northeast-2
+make secrets
+```
+
+```powershell
+# Windows (AWS CLI가 필요하다)
+aws login
+.\scripts\fetch-secrets.ps1
+```
+
+| 키 | 용도 |
+| --- | --- |
+| `KAKAO_NATIVE_APP_KEY` | 카카오 로그인·공유 |
+| `GOOGLE_CLIENT_ID` | 구글 로그인(`requestIdToken`) |
+| `NAVER_MAP_CLIENT_ID` | 네이버 지도 |
+| `ADMOB_APP_ID`, `ADMOB_NATIVE_AD_UNIT_ID` | AdMob 앱 ID와 네이티브 광고 단위. 없으면 Google 테스트 ID를 쓴다. |
+| `V2_BASE_URL`, `ADMIN_BASE_URL`, `URL_IMAGE`, `POPUP_DEACTIVATE_API` | 서버 주소 |
+
+키 이름 다섯 개는 iOS와 맞추면서 바뀌었다(`KAKAO_KEY` → `KAKAO_NATIVE_APP_KEY`, `GOOGLE_KEY` → `GOOGLE_CLIENT_ID`, `ADMOB_KEY` → `ADMOB_APP_ID`, `ADMOB_NATIVE_KEY` → `ADMOB_NATIVE_AD_UNIT_ID`, `NAVER_MAP_KEY` → `NAVER_MAP_CLIENT_ID`). 예전 이름만 든 `local.properties`로 빌드하면 카카오·구글·네이버 키가 빈 값이 되고 AdMob은 테스트 ID가 되므로, 빌드가 멈추고 바꿀 이름을 알려 준다. 위 명령을 다시 실행하면 새 이름으로 받고 예전 이름 줄은 지운다.
+
+`google-services.json`은 AWS에 없으므로 지금처럼 따로 받아 `app/`에 둔다.
+
 # React Native integration
 
 팝업 제보·제보 관리 화면은 `PopPang-RN`의 Nativepiece Android SDK `1.6.0`을 사용한다. SDK와 Compose 모듈의 버전은 `gradle/libs.versions.toml`에서 함께 관리한다. RN 소스는 AOS에서 수정하지 않는다.
