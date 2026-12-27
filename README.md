@@ -16,6 +16,8 @@ aws login
 .\scripts\fetch-secrets.ps1
 ```
 
+Windows에서 스크립트 실행이 사용하지 않도록 설정되어 있다는 오류가 나면 `powershell -ExecutionPolicy Bypass -File .\scripts\fetch-secrets.ps1`로 실행한다.
+
 | 키 | 용도 |
 | --- | --- |
 | `KAKAO_NATIVE_APP_KEY` | 카카오 로그인·공유 |
