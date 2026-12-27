@@ -28,11 +28,28 @@ android {
         val localProperties = Properties(endpointDefaults).apply {
             rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
         }
-        val kakaoKey = localProperties.getProperty("KAKAO_KEY") ?: ""
-        val googleKey = localProperties.getProperty("GOOGLE_KEY") ?: ""
-        val admobKey = localProperties.getProperty("ADMOB_KEY")
+        // Key names match AWS Secrets Manager (poppang/prod/aos) and iOS.
+        // A file with only the old names would build with empty keys, so stop the build instead.
+        val renamedKeys = mapOf(
+            "KAKAO_KEY" to "KAKAO_NATIVE_APP_KEY",
+            "GOOGLE_KEY" to "GOOGLE_CLIENT_ID",
+            "ADMOB_KEY" to "ADMOB_APP_ID",
+            "ADMOB_NATIVE_KEY" to "ADMOB_NATIVE_AD_UNIT_ID",
+            "NAVER_MAP_KEY" to "NAVER_MAP_CLIENT_ID",
+        )
+        val outdatedKeys = renamedKeys.filter { (oldKey, newKey) ->
+            localProperties.getProperty(oldKey) != null && localProperties.getProperty(newKey) == null
+        }
+        require(outdatedKeys.isEmpty()) {
+            "local.properties uses old key names: " +
+                outdatedKeys.entries.joinToString { (oldKey, newKey) -> "$oldKey -> $newKey" } +
+                ". Run `make secrets` (Windows: scripts\\fetch-secrets.ps1) or rename the keys."
+        }
+        val kakaoKey = localProperties.getProperty("KAKAO_NATIVE_APP_KEY") ?: ""
+        val googleKey = localProperties.getProperty("GOOGLE_CLIENT_ID") ?: ""
+        val admobKey = localProperties.getProperty("ADMOB_APP_ID")
             ?: "ca-app-pub-3940256099942544~3347511713"
-        val admobNativeKey = localProperties.getProperty("ADMOB_NATIVE_KEY")
+        val admobNativeKey = localProperties.getProperty("ADMOB_NATIVE_AD_UNIT_ID")
             ?: "ca-app-pub-3940256099942544/2247696110"
         val adminbaseurl = localProperties.getProperty("ADMIN_BASE_URL") ?: ""
         val v2BaseUrl = localProperties.getProperty("V2_BASE_URL").trimEnd('/') + "/"
@@ -41,7 +58,7 @@ android {
             "V2_BASE_URL must be an HTTP(S) base URL without a query or fragment"
         }
         val urlimage = localProperties.getProperty("URL_IMAGE") ?: ""
-        val navermapkey = localProperties.getProperty("NAVER_MAP_KEY") ?: ""
+        val navermapkey = localProperties.getProperty("NAVER_MAP_CLIENT_ID") ?: ""
         val popupdeactivateapi = localProperties.getProperty("POPUP_DEACTIVATE_API") ?: ""
         buildConfigField("String", "KAKAO_KEY", "\"$kakaoKey\"")
         buildConfigField("String", "GOOGLE_KEY", "\"$googleKey\"")
